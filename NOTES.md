@@ -28,7 +28,7 @@ Checked on 2026-12-29 with Claude Code 2.1.358, in a new non-interactive session
 - **Claude uses it**: asked how to run the tests without using any tools, it answered `npm test`, and gave the command for running a single test by name.
 - **`.claude/settings.json` is valid JSON** and contains 2 allow, 2 ask and 7 deny rules.
 
-TODO: these two screens only open in an interactive session. Check them, then replace this line with the results.
+The interactive screens are not fully confirmed yet:
 
-- `/memory` shows `CLAUDE.md` as loaded:
-- `/permissions` shows the allow, ask and deny rules:
+- **`/memory`**: I opened the screen, but have not recorded whether it listed `CLAUDE.md`. The `/context` check above did show it as loaded.
+- **`/permissions`**: I have not checked the screen. `tests/permissions.test.js` confirms that the rules are in `.claude/settings.json`, but not that Claude Code loads or enforces them.
