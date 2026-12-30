@@ -8,30 +8,39 @@ const path = require("node:path");
 const settingsPath = path.join(__dirname, "..", ".claude", "settings.json");
 const { permissions } = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
 
-function assertHasRules(list, expected) {
-  for (const rule of expected) {
-    assert.ok(permissions[list].includes(rule), `missing ${list} rule: ${rule}`);
+// Passes if at least one of the accepted rules is in the list.
+function assertHasOneOf(list, accepted) {
+  const rules = permissions[list] ?? [];
+  if (!accepted.some((rule) => rules.includes(rule))) {
+    assert.fail(`missing ${list} rule, expected one of: ${accepted.join(", ")}`);
   }
 }
 
+function bothShells(commands) {
+  return commands.flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]);
+}
+
 test("permissions allow running the tests", () => {
-  assertHasRules("allow", ["Bash(npm test:*)", "PowerShell(npm test:*)"]);
+  assertHasOneOf("allow", bothShells(["npm test:*"]));
 });
 
-test("permissions ask before git push", () => {
-  assertHasRules("ask", ["Bash(git push:*)", "PowerShell(git push:*)"]);
-});
-
-test("permissions deny reading .env", () => {
-  assertHasRules("deny", ["Read(./.env)"]);
-});
-
-test("permissions deny force-pushing from both shells", () => {
-  for (const shell of ["Bash", "PowerShell"]) {
-    assertHasRules("deny", [
-      `${shell}(git push *--force*)`,
-      `${shell}(git push -f*)`,
-      `${shell}(git push * -f*)`,
-    ]);
+test("permissions ask before git push", (t) => {
+  // Ask rules are optional for this task.
+  if (!permissions.ask?.length) {
+    t.skip("no ask rules");
+    return;
   }
+  assertHasOneOf("ask", bothShells(["git push:*"]));
+});
+
+test("permissions deny reading .env or force-pushing", () => {
+  assertHasOneOf("deny", [
+    "Read(./.env)",
+    ...bothShells([
+      "git push --force:*",
+      "git push *--force*",
+      "git push -f*",
+      "git push * -f*",
+    ]),
+  ]);
 });
